@@ -1,0 +1,18 @@
+# Normaliza line endings para LF no repositorio,
+# independente do sistema operacional do dev.
+* text=auto eol=lf
+
+# Scripts do Windows mantem CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios nao tem line endings
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.db binary
