@@ -1,8 +1,12 @@
 # Gerador de Currículo em PDF
 
+**Demo ao vivo:** https://curriculo-pdf-oito.vercel.app
+
 Aplicação fullstack para montar um currículo a partir de um formulário e baixar como PDF otimizado para sistemas ATS (Applicant Tracking Systems). Cada usuário tem sua conta, salva quantos currículos quiser, e pode regerar em três templates visuais diferentes.
 
 Projeto pessoal de estudo e portfólio. Construído passo a passo, em conversa com IA, com foco em entender cada decisão técnica.
+
+> **Nota sobre a demo:** o backend roda no plano gratuito do Render, que coloca o servidor pra dormir após 15 minutos sem requests. A primeira request depois disso pode demorar 30 a 60 segundos pra acordar. Depois, fica responsivo normalmente.
 
 > Stack: React + TypeScript + Tailwind no front, Python + FastAPI + SQLAlchemy no back, ReportLab para gerar PDF, Google Gemini para melhorar textos com IA.
 
