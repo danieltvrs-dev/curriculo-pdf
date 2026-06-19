@@ -1,6 +1,6 @@
 # Gerador de Currículo em PDF
 
-**Demo ao vivo:** https://curriculo-pdf-oito.vercel.app
+**Demo ao vivo:** https://curriculo-pdf-eight.vercel.app
 
 Aplicação fullstack para montar um currículo a partir de um formulário e baixar como PDF otimizado para sistemas ATS (Applicant Tracking Systems). Cada usuário tem sua conta, salva quantos currículos quiser, e pode regerar em três templates visuais diferentes.
 
