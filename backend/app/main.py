@@ -3,6 +3,9 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 load_dotenv()
 
@@ -64,4 +67,19 @@ def raiz():
 
 @app.get("/saude")
 def saude():
-    return {"status": "ok"}
+    """Health check que toca no banco.
+
+    Alem de dizer se a API esta no ar, faz um SELECT 1. Isso serve pra
+    duas coisas: mostrar claramente quando o banco caiu, e manter o projeto
+    gratuito do Supabase ativo (ele pausa apos ~7 dias sem atividade no
+    banco) quando um servico externo pinga esta rota periodicamente.
+    """
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "erro", "banco": "indisponivel"},
+        )
+    return {"status": "ok", "banco": "ok"}
