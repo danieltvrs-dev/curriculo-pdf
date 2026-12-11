@@ -15,6 +15,7 @@ from app.schemas.meus_curriculos import (
     CurriculoResumo,
     CurriculoSalvarEntrada,
 )
+from app.schemas.revisao import RevisaoEntrada, RevisaoSaida
 
 __all__ = [
     "Certificacao",
@@ -33,4 +34,6 @@ __all__ = [
     "CurriculoDetalhe",
     "CurriculoResumo",
     "CurriculoSalvarEntrada",
+    "RevisaoEntrada",
+    "RevisaoSaida",
 ]
