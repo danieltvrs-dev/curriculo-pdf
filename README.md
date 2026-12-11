@@ -22,6 +22,7 @@ Projeto pessoal de estudo e portfólio. Construído passo a passo, em conversa c
 - **Gerador de PDF ATS-friendly**: uma coluna, fonte Helvetica, hierarquia textual clara, sem ícones decorativos.
 - **3 templates visuais**: Clássico (sóbrio), Moderno (azul, com linha decorativa) e Compacto (mais conteúdo por página). Todos ATS-compatíveis.
 - **Melhorar com IA** no resumo profissional e descrições de experiência/projeto. Mostra "Antes / Depois" em um modal antes de aceitar.
+- **Revisão com IA usando tool calling** (só backend, por enquanto): o modelo chama funções Python para analisar o currículo e comparar com uma vaga antes de sugerir melhorias. Detalhes na seção [Revisão com IA](#revisão-com-ia).
 - **TagInput** com chips removíveis para tecnologias e habilidades.
 - **Autosave** em localStorage no editor, sem perder o que digitou.
 - **Feedback visual** com banners e mensagens claras de erro/sucesso.
@@ -145,7 +146,7 @@ O `pytest` já mostra no final o relatório de cobertura, com as linhas que nenh
 Alguns detalhes de como os testes foram montados:
 
 - **Não precisam de banco configurado.** Cada teste roda num SQLite em memória, criado do zero e descartado no final, então um teste não interfere no outro. Isso fica no `tests/conftest.py`.
-- **Não chamam a API do Gemini.** As rotas de IA são testadas com a chamada ao modelo trocada por uma função falsa (`monkeypatch`), então não gastam cota nem precisam de chave.
+- **Não chamam a API do Gemini.** As rotas de IA usam um cliente falso no lugar do modelo (`monkeypatch` ou `dependency_overrides`), então não gastam cota nem precisam de chave. O `conftest.py` ainda deixa a `GOOGLE_API_KEY` vazia, para a chave do seu `.env` nunca chegar aos testes.
 - **Rodam no GitHub Actions** em todo push e pull request (`.github/workflows/testes.yml`). O job falha se algum teste quebrar ou se a cobertura cair abaixo de 70%.
 
 Para rodar só um arquivo ou só um teste:
@@ -154,6 +155,85 @@ Para rodar só um arquivo ou só um teste:
 pytest tests/test_gerador_pdf.py
 pytest -k refresh
 ```
+
+---
+
+## Revisão com IA
+
+A rota `POST /curriculos/revisar` recebe o currículo e, se quiser, a descrição de uma vaga. Ela devolve sugestões curtas para o resumo profissional e para as descrições de experiência, além das palavras-chave da vaga que não aparecem no currículo.
+
+### O que é o tool calling aqui
+
+Em vez de mandar tudo num prompt e torcer para o modelo contar caracteres ou comparar listas direito, o modelo recebe a descrição de duas **ferramentas**, que são funções Python comuns:
+
+- `analisar_secoes`: diz quais seções do currículo estão vazias ou curtas demais (resumo com menos de 150 caracteres, experiência sem tecnologias, poucas habilidades etc).
+- `extrair_palavras_chave`: tira as palavras relevantes do texto da vaga e separa as que já estão no currículo das que faltam. Só é oferecida quando a requisição traz uma vaga.
+
+O modelo decide quando precisa de cada uma. O fluxo fica em `services/revisor_ia.py`:
+
+1. O backend abre a conversa com as instruções e a definição das ferramentas (nome, descrição e JSON Schema dos parâmetros).
+2. Envia o currículo e a vaga. Os dados pessoais (email, telefone, links) ficam de fora, porque não ajudam na revisão.
+3. Se o modelo responde pedindo uma ferramenta, o Python executa, manda o resultado de volta e espera a próxima resposta. Isso se repete por no máximo 5 rodadas, para um modelo que não para de pedir ferramentas não prender a requisição.
+4. Quando o modelo responde em texto, esse texto precisa ser um JSON no formato do schema `RevisaoModelo`. Se não for, a rota responde 502 em vez de repassar qualquer coisa.
+
+O cliente do LLM fica isolado em `services/llm.py`, atrás de um `Protocol`. O loop só conhece essa interface, então trocar o Gemini por outro provedor é escrever uma classe nova, e nos testes entra um cliente falso que segue um roteiro de respostas.
+
+### Exemplo
+
+```bash
+curl -X POST http://localhost:8000/curriculos/revisar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "curriculo": {
+      "dados_pessoais": {"nome_completo": "Pessoa Ficticia", "email": "ficticia@exemplo.com",
+                         "telefone": "(11) 90000-0000", "cidade": "Sao Paulo/SP"},
+      "resumo_profissional": "Estudante de ADS que gosta de programar em Python e criar APIs.",
+      "experiencias": [{"empresa": "Loja Exemplo", "cargo": "Estagiario de TI",
+                        "data_inicio": "2024-02-01",
+                        "descricao": "Fiz um sistema interno de estoque.", "tecnologias": []}],
+      "formacoes": [{"instituicao": "Faculdade Exemplo", "curso": "ADS",
+                     "nivel": "Tecnologo", "data_inicio": "2023-02-01"}],
+      "habilidades": ["Python", "Git"]
+    },
+    "texto_vaga": "Estagio em backend: Python, FastAPI, testes com pytest, Docker e PostgreSQL."
+  }'
+```
+
+Resposta real do Gemini 2.5 Flash para essa requisição:
+
+```json
+{
+  "sugestoes_resumo": [
+    "Expanda o resumo mencionando o seu foco em desenvolvimento backend e tecnologias como Python.",
+    "Inclua seu objetivo de atuar com APIs e seu conhecimento em ferramentas como Git."
+  ],
+  "sugestoes_experiencias": [
+    {
+      "indice": 0,
+      "empresa": "Loja Exemplo",
+      "sugestao": "Detalhe as tecnologias usadas no sistema interno de estoque, como frameworks e banco de dados."
+    },
+    {
+      "indice": 0,
+      "empresa": "Loja Exemplo",
+      "sugestao": "Adicione quais funcionalidades o sistema possuia e o impacto dele para a rotina da loja."
+    }
+  ],
+  "palavras_chave_ausentes": ["fastapi", "pytest", "docker", "postgresql"],
+  "ferramentas_usadas": ["analisar_secoes", "extrair_palavras_chave"]
+}
+```
+
+O campo `ferramentas_usadas` é preenchido pelo backend, não pelo modelo: mostra quais ferramentas foram de fato executadas, na ordem.
+
+### Erros
+
+| Situação | Status |
+|---|---|
+| `GOOGLE_API_KEY` não configurada | 503 |
+| Limite de uso do Gemini atingido | 429 |
+| Falha na API, resposta fora do formato ou mais de 5 rodadas | 502 |
+| Currículo inválido ou vaga com mais de 5000 caracteres | 422 |
 
 ---
 
@@ -196,14 +276,17 @@ curriculo-pdf/
 │   │   ├── schemas/                schemas Pydantic
 │   │   ├── routers/                endpoints HTTP por tema
 │   │   │   ├── auth.py             /auth/registrar, /auth/login, /auth/refresh, /auth/logout, /auth/me
-│   │   │   ├── curriculo.py        /curriculos (anônimo, legado)
+│   │   │   ├── curriculo.py        /curriculos (PDF anônimo) e /curriculos/revisar
 │   │   │   ├── meus_curriculos.py  /meus-curriculos (CRUD protegido)
 │   │   │   └── ia.py               /ia/melhorar-* (proxy seguro pro Gemini)
 │   │   └── services/               regras de negócio
 │   │       ├── auth.py             hash bcrypt + access JWT + refresh token + config cookie
 │   │       ├── gerador_pdf.py      despachador de templates
 │   │       ├── templates/          comum.py + classico.py + moderno.py + compacto.py
-│   │       └── melhorador_ia.py    chamadas ao Gemini
+│   │       ├── melhorador_ia.py    chamadas ao Gemini dos botões "Melhorar com IA"
+│   │       ├── llm.py              cliente LLM isolado (Protocol + implementação Gemini)
+│   │       ├── ferramentas_revisao.py  ferramentas que o modelo pode chamar
+│   │       └── revisor_ia.py       loop de tool calling da revisão
 │   ├── tests/                      testes pytest (conftest.py com as fixtures)
 │   ├── requirements.txt
 │   ├── requirements-dev.txt        pytest, pytest-cov e httpx
@@ -415,9 +498,11 @@ Abre a URL do Vercel, cria uma conta, gera um currículo. Tudo funcionando ponta
 - 3 templates de PDF (Clássico, Moderno, Compacto)
 - Refresh token + cookie httpOnly com rotação a cada refresh
 - Testes automatizados com pytest e GitHub Actions
+- Revisão com IA usando tool calling (`POST /curriculos/revisar`)
 
 ### Próximos
 
+- Botão no editor para a revisão com IA
 - Mais templates de PDF
 - Preview do PDF antes de baixar
 - Exportar/importar currículo em JSON

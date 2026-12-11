@@ -9,10 +9,12 @@ o router so cuida do contrato HTTP.
 import re
 import unicodedata
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Response, status
 
-from app.schemas import CurriculoEntrada
+from app.schemas import CurriculoEntrada, RevisaoEntrada, RevisaoSaida
 from app.services import gerar_pdf
+from app.services.llm import ClienteLLM, obter_cliente_llm
+from app.services.revisor_ia import revisar_curriculo
 
 router = APIRouter()
 
@@ -61,3 +63,21 @@ def criar_curriculo(dados: CurriculoEntrada) -> Response:
             "Content-Disposition": f'attachment; filename="curriculo_{slug}.pdf"',
         },
     )
+
+
+@router.post(
+    "/revisar",
+    response_model=RevisaoSaida,
+    summary="Sugere melhorias no resumo e nas experiencias usando IA",
+    description=(
+        "Envia o curriculo a um LLM que pode chamar ferramentas em Python "
+        "(analise de secoes e palavras-chave da vaga) antes de responder. "
+        "Responde 503 se a chave da IA nao estiver configurada, 429 no "
+        "limite de uso e 502 se o modelo falhar ou responder fora do formato."
+    ),
+)
+def revisar(
+    dados: RevisaoEntrada,
+    cliente: ClienteLLM = Depends(obter_cliente_llm),
+) -> RevisaoSaida:
+    return revisar_curriculo(cliente, dados.curriculo, dados.texto_vaga)

@@ -2,7 +2,7 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -15,6 +15,7 @@ load_dotenv()
 from app import models  # noqa: F401, E402
 from app.database import Base, engine  # noqa: E402
 from app.routers import auth, curriculo, ia, meus_curriculos  # noqa: E402
+from app.services.llm import ErroLLM, LimiteDeUsoLLM, LLMNaoConfigurado  # noqa: E402
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -48,6 +49,36 @@ app = FastAPI(
     description="API para gerar curriculos profissionais em PDF.",
     version="0.1.0",
 )
+
+
+# Erros da camada de LLM viram status HTTP aqui, num lugar so. Assim o
+# service nao precisa conhecer o FastAPI, e a falta de chave (que acontece
+# ja na dependencia obter_cliente_llm) tambem vira uma resposta clara.
+# O FastAPI escolhe o handler da classe mais especifica.
+@app.exception_handler(LLMNaoConfigurado)
+def _llm_nao_configurado(request: Request, erro: LLMNaoConfigurado) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Revisao com IA indisponivel: chave da API nao configurada."},
+    )
+
+
+@app.exception_handler(LimiteDeUsoLLM)
+def _limite_llm(request: Request, erro: LimiteDeUsoLLM) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Limite de uso da IA atingido. Tente em instantes."},
+    )
+
+
+@app.exception_handler(ErroLLM)
+def _erro_llm(request: Request, erro: ErroLLM) -> JSONResponse:
+    logger.error("Falha na revisao com IA: %s", erro)
+    return JSONResponse(
+        status_code=502,
+        content={"detail": "A IA nao conseguiu gerar a revisao. Tente novamente."},
+    )
+
 
 cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
 
