@@ -97,8 +97,8 @@ pip install -r requirements.txt
 
 Edite o `backend/.env` e configure pelo menos:
 
-- `JWT_SECRET` — qualquer string longa e aleatória (gere com `python -c "import secrets; print(secrets.token_urlsafe(64))"`).
-- `GOOGLE_API_KEY` — opcional. Necessária só para a feature de "Melhorar com IA". Pegue em [aistudio.google.com](https://aistudio.google.com/apikey) (free tier, sem cartão).
+- `JWT_SECRET`: qualquer string longa e aleatória (gere com `python -c "import secrets; print(secrets.token_urlsafe(64))"`).
+- `GOOGLE_API_KEY`: opcional. Necessária só para a feature de "Melhorar com IA". Pegue em [aistudio.google.com](https://aistudio.google.com/apikey) (free tier, sem cartão).
 
 **Suba o servidor:**
 
@@ -314,7 +314,7 @@ Stack recomendada (free tier permanente):
 1. Cria conta em [supabase.com](https://supabase.com) (login com GitHub).
 2. **New project**: dá um nome, define senha forte do banco, escolhe região próxima (ex: `sa-east-1` São Paulo).
 3. Espera ~2 minutos pro projeto provisionar.
-4. **Project Settings → Database → Connection string → URI (sessão)** — copia a URL. Substitui `[YOUR-PASSWORD]` pela senha que você definiu.
+4. **Project Settings → Database → Connection string → URI (sessão)**: copia a URL. Substitui `[YOUR-PASSWORD]` pela senha que você definiu.
 
 ### 2. Backend no Render
 
@@ -393,7 +393,7 @@ Abre a URL do Vercel, cria uma conta, gera um currículo. Tudo funcionando ponta
 
 ### Concluído
 
-**Fase 1 — MVP anônimo end-to-end:**
+**Fase 1: MVP anônimo end-to-end:**
 - Schemas Pydantic do currículo
 - Rota POST de geração de PDF
 - Gerador ATS-friendly com ReportLab
@@ -402,7 +402,7 @@ Abre a URL do Vercel, cria uma conta, gera um currículo. Tudo funcionando ponta
 - Banner de feedback + autosave + botão limpar
 - Botão "Melhorar com IA" no resumo profissional
 
-**Fase 2 — Autenticação e persistência:**
+**Fase 2: Autenticação e persistência:**
 - Modelos User e Curriculo (SQLAlchemy + SQLite)
 - Hash bcrypt + JWT + endpoints `/auth/*`
 - CRUD protegido em `/meus-curriculos`
