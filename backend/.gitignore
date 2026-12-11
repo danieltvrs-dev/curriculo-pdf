@@ -11,7 +11,8 @@ __pycache__/
 
 # Variaveis de ambiente
 .env
-.env.local
+.env.*
+!.env.example
 
 # Testes e cobertura
 .pytest_cache/
