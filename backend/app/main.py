@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -15,9 +16,32 @@ from app import models  # noqa: F401, E402
 from app.database import Base, engine  # noqa: E402
 from app.routers import auth, curriculo, ia, meus_curriculos  # noqa: E402
 
-# Cria as tabelas que ainda nao existem no banco. Idempotente:
-# se ja existir, nao faz nada. Para MVP basta; em producao usaria Alembic.
-Base.metadata.create_all(bind=engine)
+logger = logging.getLogger("uvicorn.error")
+
+_tabelas_criadas = False
+
+
+def _criar_tabelas() -> bool:
+    """Cria as tabelas que ainda nao existem no banco. Idempotente.
+
+    Se o banco estiver fora (ex: Supabase pausado), loga o erro e segue:
+    a API sobe mesmo assim e o /saude mostra o problema, em vez de o
+    servidor quebrar no boot e ficar reiniciando sem responder nada.
+    Para MVP basta; em producao usaria Alembic.
+    """
+    global _tabelas_criadas
+    if _tabelas_criadas:
+        return True
+    try:
+        Base.metadata.create_all(bind=engine)
+    except SQLAlchemyError as e:
+        logger.error("Banco indisponivel ao criar tabelas: %s", e)
+        return False
+    _tabelas_criadas = True
+    return True
+
+
+_criar_tabelas()
 
 app = FastAPI(
     title="Gerador de Curriculo em PDF",
@@ -77,9 +101,12 @@ def saude():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-    except SQLAlchemyError:
+    except SQLAlchemyError as e:
+        logger.error("Health check: banco indisponivel: %s", e)
         return JSONResponse(
             status_code=503,
             content={"status": "erro", "banco": "indisponivel"},
         )
+    # Se o banco estava fora no boot, aproveita para criar as tabelas agora.
+    _criar_tabelas()
     return {"status": "ok", "banco": "ok"}

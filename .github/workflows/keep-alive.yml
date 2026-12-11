@@ -1,0 +1,38 @@
+# Mantem o banco (Supabase, plano gratuito) ativo.
+#
+# O Supabase gratuito pausa o projeto apos ~7 dias sem atividade no banco,
+# e com ele pausado o backend inteiro para de funcionar. Este workflow
+# chama o /saude do backend uma vez por dia; o /saude faz um SELECT 1,
+# o que conta como atividade e impede a pausa.
+#
+# Observacao: o GitHub desativa workflows agendados em repositorios
+# publicos apos 60 dias sem nenhum commit. Se isso acontecer, ele avisa
+# por email e basta reativar em Actions -> Keep alive -> Enable workflow.
+
+name: Keep alive
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # todo dia, 09:17 UTC
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ping /saude
+        run: |
+          URL="https://curriculo-pdf.onrender.com/saude"
+          # O Render gratuito dorme sem uso: a primeira chamada pode levar
+          # ate ~60s para acordar, por isso as tentativas com espera.
+          for tentativa in 1 2 3 4 5; do
+            STATUS=$(curl -s -o resposta.json -w "%{http_code}" --max-time 90 "$URL" || echo "000")
+            echo "Tentativa $tentativa: HTTP $STATUS - $(cat resposta.json 2>/dev/null)"
+            if [ "$STATUS" = "200" ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Backend ou banco indisponivel. Verifique se o projeto do Supabase foi pausado."
+          exit 1
