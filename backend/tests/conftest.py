@@ -12,7 +12,10 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "segredo-so-para-testes-nao-usar-em-producao"
 os.environ["COOKIE_SECURE"] = "false"
-os.environ.pop("GOOGLE_API_KEY", None)
+# Vazia em vez de removida: o load_dotenv do main.py nao sobrescreve uma
+# variavel que ja existe, entao a chave real de um backend/.env local nunca
+# chega aos testes, e nenhum teste consegue chamar a API de verdade.
+os.environ["GOOGLE_API_KEY"] = ""
 
 from collections.abc import Iterator  # noqa: E402
 from typing import Any  # noqa: E402
