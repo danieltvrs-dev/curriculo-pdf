@@ -9,7 +9,7 @@ ser usados diretamente.
 `expira_em`, define se o token e valido.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, func
@@ -47,7 +47,13 @@ class RefreshToken(Base):
     def esta_valido(self, agora: datetime) -> bool:
         if self.revogado_em is not None:
             return False
-        if self.expira_em <= agora:
+        # O SQLite nao guarda fuso horario e devolve a data sem tzinfo, mesmo
+        # com DateTime(timezone=True). Como gravamos sempre em UTC, tratamos
+        # a data sem fuso como UTC. No Postgres ela ja vem com fuso.
+        expira_em = self.expira_em
+        if expira_em.tzinfo is None:
+            expira_em = expira_em.replace(tzinfo=timezone.utc)
+        if expira_em <= agora:
             return False
         return True
 
