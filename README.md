@@ -22,7 +22,7 @@ Projeto pessoal de estudo e portfólio. Construído passo a passo, em conversa c
 - **Gerador de PDF ATS-friendly**: uma coluna, fonte Helvetica, hierarquia textual clara, sem ícones decorativos.
 - **3 templates visuais**: Clássico (sóbrio), Moderno (azul, com linha decorativa) e Compacto (mais conteúdo por página). Todos ATS-compatíveis.
 - **Melhorar com IA** no resumo profissional e descrições de experiência/projeto. Mostra "Antes / Depois" em um modal antes de aceitar.
-- **Revisão com IA usando tool calling** (só backend, por enquanto): o modelo chama funções Python para analisar o currículo e comparar com uma vaga antes de sugerir melhorias. Detalhes na seção [Revisão com IA](#revisão-com-ia).
+- **Revisão com IA usando tool calling**: no fim do editor, você cola a descrição de uma vaga (opcional) e a IA sugere melhorias no resumo e nas experiências, além de apontar as palavras-chave da vaga que faltam. O modelo chama funções Python para analisar o currículo antes de responder. Detalhes na seção [Revisão com IA](#revisão-com-ia).
 - **TagInput** com chips removíveis para tecnologias e habilidades.
 - **Autosave** em localStorage no editor, sem perder o que digitou.
 - **Feedback visual** com banners e mensagens claras de erro/sucesso.
@@ -161,6 +161,8 @@ pytest -k refresh
 ## Revisão com IA
 
 A rota `POST /curriculos/revisar` recebe o currículo e, se quiser, a descrição de uma vaga. Ela devolve sugestões curtas para o resumo profissional e para as descrições de experiência, além das palavras-chave da vaga que não aparecem no currículo.
+
+No site, ela fica na seção **Revisão com IA**, no fim do editor. O botão só habilita com os campos obrigatórios preenchidos, e o resultado aparece na própria página, não num modal: a IA não reescreve nada, então a ideia é ler as sugestões enquanto edita os campos.
 
 ### O que é o tool calling aqui
 
@@ -498,11 +500,10 @@ Abre a URL do Vercel, cria uma conta, gera um currículo. Tudo funcionando ponta
 - 3 templates de PDF (Clássico, Moderno, Compacto)
 - Refresh token + cookie httpOnly com rotação a cada refresh
 - Testes automatizados com pytest e GitHub Actions
-- Revisão com IA usando tool calling (`POST /curriculos/revisar`)
+- Revisão com IA usando tool calling (`POST /curriculos/revisar`), com seção própria no editor
 
 ### Próximos
 
-- Botão no editor para a revisão com IA
 - Mais templates de PDF
 - Preview do PDF antes de baixar
 - Exportar/importar currículo em JSON
