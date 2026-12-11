@@ -1,5 +1,7 @@
 # Gerador de Currículo em PDF
 
+[![Testes](https://github.com/danieltvrs-dev/curriculo-pdf/actions/workflows/testes.yml/badge.svg)](https://github.com/danieltvrs-dev/curriculo-pdf/actions/workflows/testes.yml)
+
 **Demo ao vivo:** https://curriculo-pdf-eight.vercel.app
 
 Aplicação fullstack para montar um currículo a partir de um formulário e baixar como PDF otimizado para sistemas ATS (Applicant Tracking Systems). Cada usuário tem sua conta, salva quantos currículos quiser, e pode regerar em três templates visuais diferentes.
@@ -126,6 +128,35 @@ Interface em `http://localhost:5173`.
 
 ---
 
+## Como rodar os testes
+
+O backend tem testes automatizados com pytest. Eles cobrem as rotas (com o `TestClient` do FastAPI), a validação dos schemas Pydantic e a geração do PDF nos três templates.
+
+Com o ambiente virtual do backend ativado:
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+O `pytest` já mostra no final o relatório de cobertura, com as linhas que nenhum teste executou.
+
+Alguns detalhes de como os testes foram montados:
+
+- **Não precisam de banco configurado.** Cada teste roda num SQLite em memória, criado do zero e descartado no final, então um teste não interfere no outro. Isso fica no `tests/conftest.py`.
+- **Não chamam a API do Gemini.** As rotas de IA são testadas com a chamada ao modelo trocada por uma função falsa (`monkeypatch`), então não gastam cota nem precisam de chave.
+- **Rodam no GitHub Actions** em todo push e pull request (`.github/workflows/testes.yml`). O job falha se algum teste quebrar ou se a cobertura cair abaixo de 70%.
+
+Para rodar só um arquivo ou só um teste:
+
+```bash
+pytest tests/test_gerador_pdf.py
+pytest -k refresh
+```
+
+---
+
 ## Variáveis de ambiente
 
 ### `backend/.env`
@@ -173,8 +204,14 @@ curriculo-pdf/
 │   │       ├── gerador_pdf.py      despachador de templates
 │   │       ├── templates/          comum.py + classico.py + moderno.py + compacto.py
 │   │       └── melhorador_ia.py    chamadas ao Gemini
+│   ├── tests/                      testes pytest (conftest.py com as fixtures)
 │   ├── requirements.txt
+│   ├── requirements-dev.txt        pytest, pytest-cov e httpx
+│   ├── pytest.ini
 │   └── .env.example
+├── .github/workflows/
+│   ├── testes.yml                  roda o pytest em push e pull request
+│   └── keep-alive.yml              pinga o /saude todo dia (Supabase gratuito)
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx                 BrowserRouter + AuthProvider
@@ -377,6 +414,7 @@ Abre a URL do Vercel, cria uma conta, gera um currículo. Tudo funcionando ponta
 - Campos de Idiomas e Certificações
 - 3 templates de PDF (Clássico, Moderno, Compacto)
 - Refresh token + cookie httpOnly com rotação a cada refresh
+- Testes automatizados com pytest e GitHub Actions
 
 ### Próximos
 
