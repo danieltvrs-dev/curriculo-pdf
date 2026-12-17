@@ -8,6 +8,7 @@ type AuthContextValue = {
   user: User | null
   carregando: boolean
   login: (email: string, senha: string) => Promise<void>
+  entrarComoVisitante: () => Promise<void>
   registrar: (nome: string, email: string, senha: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -43,6 +44,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u)
   }
 
+  async function entrarComoVisitante() {
+    const token = await authService.entrarComoVisitante()
+    setAccessToken(token)
+    const u = await authService.me()
+    setUser(u)
+  }
+
   async function registrar(nome: string, email: string, senha: string) {
     await authService.registrar(nome, email, senha)
     await login(email, senha)
@@ -60,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, carregando, login, registrar, logout }}
+      value={{ user, carregando, login, entrarComoVisitante, registrar, logout }}
     >
       {children}
     </AuthContext.Provider>

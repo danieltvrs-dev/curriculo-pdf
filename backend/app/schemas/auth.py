@@ -31,6 +31,7 @@ class UserResposta(BaseModel):
     nome: str
     email: EmailStr
     criado_em: datetime
+    visitante: bool = False
 
     # Permite Pydantic ler atributos de objeto SQLAlchemy diretamente.
     model_config = ConfigDict(from_attributes=True)

@@ -4,6 +4,7 @@ Router de autenticacao com refresh token em cookie httpOnly.
 Endpoints:
 - POST /registrar  publico, cria usuario
 - POST /login      publico, devolve access (body) + refresh (cookie)
+- POST /visitante  publico, cria conta temporaria e ja entra nela
 - POST /refresh    publico (mas exige cookie), devolve novo access
 - POST /logout     publico, revoga refresh do cookie
 - GET  /me         protegido, dados do usuario
@@ -25,6 +26,11 @@ from app.services import (
     gerar_refresh_token,
     hash_refresh_token,
     verificar_senha,
+)
+from app.services.visitante import (
+    apagar_visitantes_expirados,
+    criar_visitante,
+    eh_email_de_visitante,
 )
 
 router = APIRouter()
@@ -51,6 +57,14 @@ def _emitir_refresh(db: Session, response: Response, user_id: int) -> None:
     summary="Cria um novo usuario",
 )
 def registrar(dados: UserRegistro, db: Session = Depends(get_db)) -> User:
+    # Sem isso, alguem cadastrado nesse dominio seria tratado como
+    # visitante e teria a conta apagada depois de um dia.
+    if eh_email_de_visitante(dados.email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Esse dominio de email e reservado para visitantes.",
+        )
+
     existente = db.query(User).filter(User.email == dados.email).first()
     if existente:
         raise HTTPException(
@@ -89,6 +103,19 @@ def login(
     _emitir_refresh(db, response, user.id)
     access = criar_access_token(user.id)
     return Token(access_token=access)
+
+
+@router.post(
+    "/visitante",
+    response_model=Token,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cria uma conta temporaria de visitante e ja entra nela",
+)
+def entrar_como_visitante(response: Response, db: Session = Depends(get_db)) -> Token:
+    apagar_visitantes_expirados(db)
+    user = criar_visitante(db)
+    _emitir_refresh(db, response, user.id)
+    return Token(access_token=criar_access_token(user.id))
 
 
 @router.post(

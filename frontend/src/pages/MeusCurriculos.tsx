@@ -67,7 +67,7 @@ export function MeusCurriculos() {
           </h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-600 hidden sm:inline">
-              {user?.nome}
+              {user?.visitante ? 'Visitante' : user?.nome}
             </span>
             <Button variant="ghost" onClick={() => void logout()}>
               Sair
@@ -77,6 +77,25 @@ export function MeusCurriculos() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-8">
+        {user?.visitante && (
+          <div className="mb-6 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            Voce esta usando o site como visitante. Seus curriculos ficam
+            disponiveis por 24 horas e depois sao apagados. Para guardar de
+            vez,{' '}
+            <button
+              type="button"
+              onClick={async () => {
+                await logout()
+                navigate('/cadastro')
+              }}
+              className="font-medium underline"
+            >
+              crie uma conta
+            </button>
+            {' '}(os curriculos do visitante nao passam para ela).
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Seus curriculos</h2>
