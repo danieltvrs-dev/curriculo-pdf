@@ -16,6 +16,7 @@ import { HabilidadesField } from '../components/form/HabilidadesField'
 import { IdiomaList } from '../components/form/IdiomaList'
 import { MelhorarResumoButton } from '../components/form/MelhorarResumoButton'
 import { ProjetoList } from '../components/form/ProjetoList'
+import { RevisaoComIa } from '../components/form/RevisaoComIa'
 
 import * as service from '../services/meusCurriculos'
 import { TemplatePdf } from '../services/meusCurriculos'
@@ -275,6 +276,13 @@ export function EditorCurriculo() {
               setCurriculo({ ...curriculo, certificacoes: novas })
             }
           />
+        </Section>
+
+        <Section
+          title="Revisao com IA"
+          description="A IA analisa o curriculo inteiro e sugere o que melhorar no resumo e nas experiencias. Nada e alterado sozinho: voce decide o que mudar."
+        >
+          <RevisaoComIa curriculo={curriculo} habilitado={podeEnviar(curriculo)} />
         </Section>
 
         <div className="flex flex-col sm:flex-row justify-end gap-2 mt-10 pt-6 border-t border-slate-200">
