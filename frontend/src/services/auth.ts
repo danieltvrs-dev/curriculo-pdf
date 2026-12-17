@@ -11,6 +11,12 @@ export async function login(email: string, senha: string): Promise<string> {
   return r.data.access_token
 }
 
+/** Cria uma conta temporaria de visitante. O refresh vem no cookie, igual ao login. */
+export async function entrarComoVisitante(): Promise<string> {
+  const r = await api.post<LoginResposta>('/auth/visitante')
+  return r.data.access_token
+}
+
 export async function registrar(
   nome: string,
   email: string,
