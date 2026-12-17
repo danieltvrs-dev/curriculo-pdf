@@ -17,6 +17,7 @@ Projeto pessoal de estudo e portfólio. Construído passo a passo, em conversa c
 ## Funcionalidades
 
 - **Cadastro e login** com senha bcrypt, access token JWT curto + refresh token em cookie httpOnly (revogável no backend).
+- **Entrar como visitante**: um clique na tela de login cria uma conta temporária, sem cadastro, para quem só quer testar. Funciona tudo, e a conta é apagada depois de 24 horas junto com os currículos.
 - **CRUD de currículos** por usuário, persistido em banco (SQLite local, PostgreSQL pronto para deploy).
 - **Editor completo** com seções de Dados Pessoais, Resumo Profissional, Experiência, Formação, Habilidades, Projetos, Idiomas e Certificações.
 - **Gerador de PDF ATS-friendly**: uma coluna, fonte Helvetica, hierarquia textual clara, sem ícones decorativos.
@@ -250,6 +251,7 @@ O campo `ferramentas_usadas` é preenchido pelo backend, não pelo modelo: mostr
 | `JWT_ALGORITHM` | não | Algoritmo do JWT. Padrão: `HS256` |
 | `ACCESS_TOKEN_EXPIRA_MINUTOS` | não | Validade do access token. Padrão: `15` |
 | `REFRESH_TOKEN_EXPIRA_MINUTOS` | não | Validade do refresh token. Padrão: `43200` (30 dias) |
+| `VISITANTE_DURACAO_HORAS` | não | Depois de quantas horas a conta de visitante é apagada. Padrão: `24` |
 | `COOKIE_SECURE` | não | `true` em produção (HTTPS), `false` em dev local |
 | `COOKIE_SAMESITE` | não | `lax` em mesmo site, `none` em cross-site (exige HTTPS) |
 | `GOOGLE_API_KEY` | apenas para IA | Chave do Google AI Studio |
@@ -357,6 +359,14 @@ O interceptor do axios faz o refresh transparente quando uma request volta 401: 
 ### Por que `dados: JSON` em vez de normalizar?
 
 Cada currículo é usado todo de uma vez (gerar PDF). Não tem caso de uso de consultar "todos os usuários com habilidade X". Por isso o `dados` é uma coluna JSON, evitando 6 tabelas relacionais que ninguém consulta separadamente. Trade-off claro: ganho em simplicidade, perda em consultas analíticas (não precisamos).
+
+### Como funciona a conta de visitante?
+
+O visitante é um usuário comum, criado na hora pela rota `POST /auth/visitante`, que já devolve o login pronto (access token e cookie de refresh). Por isso o resto do sistema não precisou mudar: salvar, listar, gerar PDF e usar a IA funcionam igual.
+
+- **Como o backend sabe quem é visitante:** pelo email, que é aleatório e termina em `@visitante.example`. O domínio `.example` é reservado por norma (RFC 2606) e nunca vai existir de verdade. Marcar pelo email evitou uma coluna nova, que exigiria migração no banco de produção. O cadastro normal recusa esse domínio.
+- **Como as contas somem:** toda vez que um visitante novo entra, o backend apaga os visitantes com mais de `VISITANTE_DURACAO_HORAS` (padrão 24), junto com currículos e refresh tokens. Não precisa de agendador.
+- **Limitação conhecida:** não há limite de quantos visitantes alguém pode criar. Para um projeto de portfólio isso basta, mas num produto real entraria um rate limit por IP.
 
 ---
 
