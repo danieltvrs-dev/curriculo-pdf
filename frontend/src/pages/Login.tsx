@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 
 export function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, entrarComoVisitante } = useAuth()
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -26,6 +26,21 @@ export function Login() {
     } catch (err: any) {
       const detail = err?.response?.data?.detail
       setErro(typeof detail === 'string' ? detail : 'Erro ao entrar.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function handleVisitante() {
+    if (enviando) return
+
+    setEnviando(true)
+    setErro(null)
+    try {
+      await entrarComoVisitante()
+      navigate('/', { replace: true })
+    } catch {
+      setErro('Nao foi possivel entrar como visitante. Tente de novo.')
     } finally {
       setEnviando(false)
     }
@@ -77,6 +92,25 @@ export function Login() {
           <Link to="/cadastro" className="text-slate-900 font-medium underline">
             Cadastre-se
           </Link>
+        </p>
+
+        <div className="flex items-center gap-3 text-xs text-slate-400">
+          <span className="h-px flex-1 bg-slate-200" />
+          ou
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={handleVisitante}
+          disabled={enviando}
+          className="w-full"
+        >
+          Entrar como visitante
+        </Button>
+        <p className="text-xs text-center text-slate-500">
+          Sem cadastro. Os curriculos de visitante sao apagados depois de 24 horas.
         </p>
       </form>
     </div>
