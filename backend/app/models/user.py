@@ -16,6 +16,12 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.curriculo import Curriculo
 
+# Contas de visitante sao contas normais com email neste dominio. O TLD
+# .example e reservado (RFC 2606): nunca vai existir um email real nele.
+# Marcar pelo email evita uma coluna nova, que exigiria migracao no banco
+# de producao.
+DOMINIO_VISITANTE = "visitante.example"
+
 
 class User(Base):
     __tablename__ = "users"
@@ -38,6 +44,10 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def visitante(self) -> bool:
+        return self.email.endswith(f"@{DOMINIO_VISITANTE}")
 
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email!r}>"
